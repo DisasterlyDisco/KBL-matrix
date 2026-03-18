@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Købelov – paragraf-matrix</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --color-text-primary: #1a1a18;
+    --color-text-secondary: #5f5e5a;
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f4f0;
+    --color-background-tertiary: #eeede8;
+    --color-border-tertiary: rgba(0,0,0,0.12);
+    --color-border-secondary: rgba(0,0,0,0.25);
+    --font-sans: system-ui, -apple-system, sans-serif;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-text-primary: #f0efe9;
+      --color-text-secondary: #a8a79f;
+      --color-background-primary: #1e1e1c;
+      --color-background-secondary: #2a2a27;
+      --color-background-tertiary: #333330;
+      --color-border-tertiary: rgba(255,255,255,0.12);
+      --color-border-secondary: rgba(255,255,255,0.25);
+    }
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--color-text-primary);
+    background: var(--color-background-primary);
+    padding: 1.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 20px; font-weight: 500; margin-bottom: 0.25rem; }
+  .subtitle { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+  .legend { display: flex; gap: 16px; margin-bottom: 1rem; font-size: 12px; color: var(--color-text-secondary); align-items: center; flex-wrap: wrap; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+  .controls input, .controls select {
+    padding: 6px 10px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    font-size: 13px;
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+  }
+  .controls input { flex: 1; min-width: 180px; }
+  .tbl-wrap {
+    overflow-x: auto;
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+  }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  col.col-par   { width: 72px; }
+  col.col-titel { width: 200px; }
+  col.col-type  { width: 100px; }
+  col.col-hk, col.col-fk, col.col-ck { width: 60px; }
+  col.col-note  { width: auto; }
+  thead tr { background: var(--color-background-secondary); }
+  th {
+    padding: 8px 10px; text-align: left;
+    font-weight: 500; font-size: 12px;
+    color: var(--color-text-secondary);
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    white-space: nowrap;
+  }
+  td {
+    padding: 7px 10px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    vertical-align: top; line-height: 1.4;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--color-background-secondary); }
+  .par { font-weight: 500; white-space: nowrap; }
+  .note { color: var(--color-text-secondary); font-size: 12px; }
+  .tema {
+    font-size: 11px; font-weight: 500;
+    padding: 2px 7px; border-radius: 99px;
+    white-space: nowrap; display: inline-block;
+  }
+  .t-pris    { background:#EEEDFE; color:#3C3489; }
+  .t-lev     { background:#E1F5EE; color:#085041; }
+  .t-fors    { background:#FAEEDA; color:#633806; }
+  .t-mangel  { background:#FAECE7; color:#712B13; }
+  .t-rek     { background:#FCEBEB; color:#791F1F; }
+  .t-alm     { background:#F1EFE8; color:#444441; }
+  .t-dig     { background:#E6F1FB; color:#0C447C; }
+  .t-garanti { background:#EAF3DE; color:#27500A; }
+  .t-def     { background:#FBEAF0; color:#72243E; }
+  .badge {
+    display: inline-block; width: 20px; height: 20px;
+    border-radius: 50%; font-size: 11px; font-weight: 500;
+    text-align: center; line-height: 20px;
+  }
+  .yes  { background:#EAF3DE; color:#27500A; }
+  .no   { background:#FCEBEB; color:#791F1F; }
+  .part { background:#FAEEDA; color:#633806; }
+  .sect-row td {
+    background: var(--color-background-tertiary);
+    font-weight: 500; font-size: 11px;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 5px 10px;
+  }
+  .count { font-size: 12px; color: var(--color-text-secondary); margin-left: auto; }
+</style>
+</head>
+<body>
+
+<h1>Købelov – paragraf-matrix</h1>
+<p class="subtitle">Oversigt over hvilke bestemmelser der gælder i henholdsvis handelskøb (HK), forbrugerkøb (FK) og civilkøb (CK).</p>
+
+<div class="legend">
+  <span><span class="badge yes">✓</span> Gælder fuldt ud</span>
+  <span><span class="badge part">~</span> Gælder delvist</span>
+  <span><span class="badge no">✗</span> Gælder ikke</span>
+</div>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Søg paragraf, titel eller emne…" oninput="filter()">
+  <select id="filt-hk" onchange="filter()">
+    <option value="">Handelskøb: alle</option>
+    <option value="J">Gælder</option>
+    <option value="D">Gælder delvist</option>
+    <option value="N">Gælder ikke</option>
+  </select>
+  <select id="filt-fk" onchange="filter()">
+    <option value="">Forbrugerkøb: alle</option>
+    <option value="J">Gælder</option>
+    <option value="D">Gælder delvist</option>
+    <option value="N">Gælder ikke</option>
+  </select>
+  <select id="filt-ck" onchange="filter()">
+    <option value="">Civilkøb: alle</option>
+    <option value="J">Gælder</option>
+    <option value="D">Gælder delvist</option>
+    <option value="N">Gælder ikke</option>
+  </select>
+  <select id="filt-tema" onchange="filter()">
+    <option value="">Alle emner</option>
+    <option value="def">Definitioner</option>
+    <option value="alm">Almindelige regler</option>
+    <option value="pris">Købesum</option>
+    <option value="lev">Levering</option>
+    <option value="fors">Forsinkelse</option>
+    <option value="mangel">Mangler</option>
+    <option value="rek">Reklamation</option>
+    <option value="dig">Digitalt indhold</option>
+    <option value="garanti">Garanti</option>
+  </select>
+  <span class="count" id="count"></span>
+</div>
+
+<div class="tbl-wrap">
+<table id="tbl">
+<colgroup>
+  <col class="col-par"><col class="col-titel"><col class="col-type">
+  <col class="col-hk"><col class="col-fk"><col class="col-ck">
+  <col class="col-note">
+</colgroup>
+<thead>
+<tr>
+  <th>§</th>
+  <th>Titel</th>
+  <th>Emne</th>
+  <th title="Handelskøb">HK</th>
+  <th title="Forbrugerkøb">FK</th>
+  <th title="Civilkøb">CK</th>
+  <th>Bemærkninger</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+
+<script>
+const J = 'J', N = 'N', D = 'D';
+const rows = [
+  {sect:"Definitioner & anvendelsesområde"},
+  {par:"1",    titel:"Fravigelighed",                        tema:"alm",     hk:J, fk:D, ck:J, note:"Stk. 2 opregner de FK-bestemmelser der ikke kan fraviges til skade for køber"},
+  {par:"1a",   titel:"Lovens anvendelsesområde",             tema:"alm",     hk:J, fk:J, ck:J, note:"Stk. 2-3 afgrænser hvad der gælder i FK; §§72-87 kun FK"},
+  {par:"2",    titel:"Fremstillingsordre / bytte",           tema:"def",     hk:J, fk:D, ck:J, note:"FK: kun 1. pkt. stk. 1 (materialevilkåret gælder ikke)"},
+  {par:"3",    titel:"Genusvarer",                           tema:"def",     hk:J, fk:J, ck:J, note:""},
+  {par:"3a",   titel:"FK-definitioner",                      tema:"def",     hk:N, fk:J, ck:N, note:"Kun FK: producent, digitalt indhold, digital tjeneste, vare med digitale elementer osv."},
+  {par:"4",    titel:"Handelskøb – definition",              tema:"def",     hk:J, fk:N, ck:N, note:""},
+  {par:"4a",   titel:"Forbrugerkøb – definition",            tema:"def",     hk:N, fk:J, ck:N, note:"Inkl. digitalt indhold mod vederlag/personoplysninger; undtagelser i stk. 4 og 8"},
+  {sect:"Købesum"},
+  {par:"5",    titel:"Ubestemt pris (sælgers krav)",         tema:"pris",    hk:J, fk:N, ck:J, note:"Undtaget i FK, jf. §1a stk. 3; FK bruger §72"},
+  {par:"6",    titel:"Faktura-accept (handelskøb)",          tema:"pris",    hk:J, fk:N, ck:N, note:"Kun HK"},
+  {par:"7",    titel:"Beregning efter mål/vægt/tal",         tema:"pris",    hk:J, fk:J, ck:J, note:""},
+  {par:"8",    titel:"Taravægt",                             tema:"pris",    hk:J, fk:J, ck:J, note:""},
+  {par:"72",   titel:"Rimelig pris (FK)",                    tema:"pris",    hk:N, fk:J, ck:N, note:"Kun FK; supplerer/erstatter §5"},
+  {sect:"Levering – sted og tid"},
+  {par:"9",    titel:"Leveringssted",                        tema:"lev",     hk:J, fk:D, ck:J, note:"FK: suppleres/erstattes af §73"},
+  {par:"10",   titel:"Forsendelse – levering ved fragtfører",tema:"lev",     hk:J, fk:N, ck:J, note:"Undtaget i FK, jf. §1a stk. 3; FK bruger §73"},
+  {par:"11",   titel:"Levering inden for pladsen",           tema:"lev",     hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"12",   titel:"Opfyldelse ved påkrav",                tema:"lev",     hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"13",   titel:"Valgret inden for tidsrum",            tema:"lev",     hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"14",   titel:"Ydelse mod ydelse",                    tema:"lev",     hk:J, fk:J, ck:J, note:""},
+  {par:"15",   titel:"Forsendelse – tilbageholdelse",        tema:"lev",     hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"16",   titel:"Konnossement/fragtbrev",               tema:"lev",     hk:J, fk:N, ck:J, note:""},
+  {par:"73",   titel:"Leveringssted (FK)",                   tema:"lev",     hk:N, fk:J, ck:N, note:"Kun FK; særregler for digitalt indhold og digitale tjenester"},
+  {par:"74",   titel:"Forsinkelse (FK)",                     tema:"fors",    hk:N, fk:J, ck:N, note:"Kun FK; 30-dages frist, ophævelsesret, digitale aftaler"},
+  {par:"75",   titel:"Udskudt levering (FK)",                tema:"fors",    hk:N, fk:J, ck:N, note:"Kun FK"},
+  {sect:"Fare og udbytte"},
+  {par:"17",   titel:"Fareovergang",                         tema:"alm",     hk:J, fk:D, ck:J, note:"FK: kun stk. 1; stk. 2 (afhentningskøb) undtaget"},
+  {par:"18",   titel:"Udbytte inden/efter levering",         tema:"alm",     hk:J, fk:J, ck:J, note:""},
+  {par:"19",   titel:"Aktiekøb – udbytte/tegningsret",       tema:"alm",     hk:J, fk:J, ck:J, note:""},
+  {par:"20",   titel:"Rentebærende fordring",                tema:"alm",     hk:J, fk:J, ck:J, note:""},
+  {sect:"Forsinkelse fra sælgers side"},
+  {par:"21",   titel:"Købers ret ved sælgers forsinkelse",   tema:"fors",    hk:J, fk:D, ck:J, note:"FK: kun stk. 1 og 3; stk. 2 (uvæsentlighedsbegrænsning) undtaget"},
+  {par:"22",   titel:"Delleverancer – forsinkelse",          tema:"fors",    hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"23",   titel:"Erstatning ved speciesvare",           tema:"fors",    hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"24",   titel:"Erstatning ved genusvare",             tema:"fors",    hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"25",   titel:"Erstatningsberegning",                 tema:"fors",    hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"26",   titel:"Købers fastholdelsesmeddelelse",       tema:"fors",    hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"27",   titel:"Reklamation ved forsinket levering",   tema:"fors",    hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {sect:"Forsinkelse fra købers side"},
+  {par:"28",   titel:"Sælgers ret ved købers forsinkelse",   tema:"fors",    hk:J, fk:D, ck:J, note:"FK: 'enhver forsinkelse er væsentlig' gælder ikke"},
+  {par:"29",   titel:"Delleverancer – købers forsinkelse",   tema:"fors",    hk:J, fk:N, ck:J, note:""},
+  {par:"30",   titel:"Erstatning ved ophævelse (sælger)",    tema:"fors",    hk:J, fk:N, ck:J, note:""},
+  {par:"31",   titel:"Sælgers fastholdelsesmeddelelse",      tema:"fors",    hk:J, fk:N, ck:J, note:""},
+  {par:"32",   titel:"Sælgers ophævelsesmeddelelse",         tema:"fors",    hk:J, fk:N, ck:J, note:""},
+  {par:"33",   titel:"Sælgers omsorgspligt ved forsinkelse", tema:"fors",    hk:J, fk:N, ck:J, note:""},
+  {par:"34",   titel:"Sælgers ret til tvangssalg",           tema:"fors",    hk:J, fk:N, ck:J, note:""},
+  {par:"35",   titel:"Pligt til salg ved hurtig fordærvelse",tema:"fors",    hk:J, fk:N, ck:J, note:""},
+  {par:"36",   titel:"Erstatning for bevaringsomkostninger", tema:"fors",    hk:J, fk:N, ck:J, note:""},
+  {par:"37",   titel:"Fareovergang ved købers forsinkelse",  tema:"fors",    hk:J, fk:J, ck:J, note:""},
+  {sect:"Købers manglende betalingsevne"},
+  {par:"39",   titel:"Tilbagehold ved konkurs/insolvens",    tema:"alm",     hk:J, fk:J, ck:J, note:""},
+  {par:"40",   titel:"Boets stillingtagen",                  tema:"alm",     hk:J, fk:J, ck:J, note:""},
+  {par:"41",   titel:"Tilbagekrav ved levering til konkursbo",tema:"alm",    hk:J, fk:J, ck:J, note:""},
+  {sect:"Mangler (uden for forbrugerkøb)"},
+  {par:"42",   titel:"Mangler – speciesvare",                tema:"mangel",  hk:J, fk:N, ck:J, note:"Undtaget i FK; erstattet af §§75a ff."},
+  {par:"43",   titel:"Mangler – genusvare",                  tema:"mangel",  hk:J, fk:N, ck:J, note:"Stk. 1-2 undtaget i FK; stk. 3 gælder dog i FK via §80 stk. 2"},
+  {par:"44",   titel:"Tidspunkt for mangelsvurdering",       tema:"mangel",  hk:J, fk:N, ck:J, note:"Undtaget i FK; erstattet af §77a"},
+  {par:"45",   titel:"Erstatningsberegning ved ophævelse pga. mangel", tema:"mangel", hk:J, fk:N, ck:J, note:""},
+  {par:"46",   titel:"Delleverancer – mangler",              tema:"mangel",  hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"47",   titel:"Undersøgelsespligt før køb",           tema:"mangel",  hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"48",   titel:"Auktionssalg – mangler",               tema:"mangel",  hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"49",   titel:"Afhjælpningstilbud fra sælger",        tema:"mangel",  hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"50",   titel:"For ringe mængde – efterlevering",     tema:"mangel",  hk:J, fk:J, ck:J, note:""},
+  {par:"51",   titel:"Undersøgelsespligt ved modtagelse (HK)",tema:"mangel", hk:J, fk:N, ck:N, note:"Kun HK"},
+  {par:"52",   titel:"Reklamation (HK/CK)",                  tema:"rek",     hk:J, fk:N, ck:J, note:"Undtaget i FK; erstattet af §81"},
+  {par:"53",   titel:"Undtagelse til reklamationspligt",     tema:"rek",     hk:J, fk:N, ck:J, note:"Undtaget i FK; erstattet af §82"},
+  {par:"54",   titel:"2-års frist for mangelsreklamation",   tema:"rek",     hk:J, fk:D, ck:J, note:"FK: stk. 1-3 gælder; stk. 4 beskytter forbrugere som erhverver"},
+  {sect:"Afvisning og ophævelse"},
+  {par:"55",   titel:"Købers omsorgspligt ved afvisning",    tema:"mangel",  hk:J, fk:J, ck:J, note:""},
+  {par:"56",   titel:"Modtagelse ved forsendelse (afvisning)",tema:"mangel", hk:J, fk:N, ck:J, note:"Undtaget i FK"},
+  {par:"57",   titel:"Gensidig tilbagelevering ved ophævelse",tema:"mangel", hk:J, fk:D, ck:J, note:"FK: kun stk. 2 (tilbageholdelsesret); stk. 1 undtaget"},
+  {par:"58",   titel:"Ophævelse ved bortkommet/ændret genstand",tema:"mangel",hk:J, fk:N, ck:J, note:"Undtaget i FK; erstattet af §78e"},
+  {sect:"Vanhjemmel, prøvekøb, meddelelser"},
+  {par:"59",   titel:"Vanhjemmel",                           tema:"alm",     hk:J, fk:J, ck:J, note:""},
+  {par:"60",   titel:"Køb på prøve",                         tema:"alm",     hk:J, fk:J, ck:J, note:""},
+  {par:"61",   titel:"Afsendelsesreglen for meddelelser",    tema:"alm",     hk:J, fk:J, ck:J, note:""},
+  {sect:"Mangler – forbrugerkøb"},
+  {par:"75a",  titel:"Sælgers leveringspligt (FK)",          tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK"},
+  {par:"75b",  titel:"Subjektive krav til salgsgenstanden",  tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK; aftalebaserede krav"},
+  {par:"75c",  titel:"Objektive krav til salgsgenstanden",   tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK; sædvanlige krav inkl. reklame-udsagn"},
+  {par:"75d",  titel:"Opdateringspligt (digitalt)",          tema:"dig",     hk:N, fk:J, ck:N, note:"Kun FK; sikkerhedsopdateringer i rimelig periode"},
+  {par:"75e",  titel:"Mangel ved forkert installation",      tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK"},
+  {par:"76",   titel:"Mangel ved manglende oplysning",       tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK; gælder ikke digitalt indhold/tjenester"},
+  {par:"77",   titel:"Brugte genstande på offentlig auktion",tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK; modificerede mangelskrav"},
+  {par:"77a",  titel:"Tidspunkt for mangelsvurdering (FK)",  tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK; bevisbyrde-formodning inden 1 år"},
+  {par:"77b",  titel:"Ændringer i løbende digitale aftaler", tema:"dig",     hk:N, fk:J, ck:N, note:"Kun FK; betingelser for lovlige ændringer"},
+  {par:"78",   titel:"Oversigt over mangelsbeføjelser (FK)", tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK"},
+  {par:"78a",  titel:"Afhjælpning og omlevering (FK)",       tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK; gratis, inden rimelig tid, uden væsentlig ulempe"},
+  {par:"78b",  titel:"Prisafslag og ophævelse (FK)",         tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK; sælger har bevisbyrde for uvæsentlighed"},
+  {par:"78c",  titel:"Beregning af prisafslag/tilbagebetaling",tema:"mangel",hk:N, fk:J, ck:N, note:"Kun FK; 14-dages frist ved digitale aftaler"},
+  {par:"78d",  titel:"Ophævelse af digitale aftaler",        tema:"dig",     hk:N, fk:J, ck:N, note:"Kun FK; datahåndtering, sletning, adgangsspærring"},
+  {par:"78e",  titel:"Salgsgenstandens stand ved tilbagelevering",tema:"mangel",hk:N, fk:J, ck:N, note:"Kun FK"},
+  {par:"79",   titel:"Rimelig tid; tilbageholdelsesret (FK)",tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK"},
+  {par:"80",   titel:"Erstatning for mangler (FK)",          tema:"mangel",  hk:N, fk:J, ck:N, note:"Kun FK; stk. 2 via §43 stk. 3 for genusvarer"},
+  {sect:"Reklamation – forbrugerkøb"},
+  {par:"81",   titel:"Reklamationsfrist (FK)",               tema:"rek",     hk:N, fk:J, ck:N, note:"Kun FK; 2-måneders-reglen; gælder ikke digitalt indhold"},
+  {par:"82",   titel:"Undtagelse til reklamationspligt (FK)",tema:"rek",     hk:N, fk:J, ck:N, note:"Kun FK"},
+  {par:"83",   titel:"Absolut reklamationsfrist 2 år (FK)",  tema:"rek",     hk:N, fk:J, ck:N, note:"Kun FK; forlænget ved digitale løbende aftaler"},
+  {par:"84",   titel:"Reklamation til producent",            tema:"rek",     hk:N, fk:J, ck:N, note:"Kun FK"},
+  {par:"85",   titel:"Reklamationsfrist mod producent",      tema:"rek",     hk:N, fk:J, ck:N, note:"Kun FK"},
+  {par:"86",   titel:"Afsendelsesregel for FK-reklamationer",tema:"rek",     hk:N, fk:J, ck:N, note:"Kun FK; §61 gælder tilsvarende"},
+  {sect:"Garantier og lovvalg"},
+  {par:"86a",  titel:"Handelsmæssige garantier",             tema:"garanti", hk:N, fk:J, ck:N, note:"Kun FK; reklame-vilkår binder garantigiver"},
+  {par:"87",   titel:"Lovvalgsaftaler",                      tema:"alm",     hk:N, fk:J, ck:N, note:"Kun FK; beskytter forbrugeren mod EØS-fraskrivelse"},
+];
+
+const temaLabel = {
+  def:'Definitioner', alm:'Almindeligt', pris:'Købesum', lev:'Levering',
+  fors:'Forsinkelse', mangel:'Mangler', rek:'Reklamation',
+  dig:'Digitalt', garanti:'Garanti'
+};
+
+function badge(v) {
+  if (v==='J') return '<span class="badge yes" title="Gælder">✓</span>';
+  if (v==='N') return '<span class="badge no" title="Gælder ikke">✗</span>';
+  if (v==='D') return '<span class="badge part" title="Gælder delvist">~</span>';
+  return '';
+}
+
+function render(data) {
+  const tb = document.getElementById('tbody');
+  let html = '', shown = 0;
+  data.forEach(r => {
+    if (r.sect) {
+      html += `<tr class="sect-row"><td colspan="7">${r.sect}</td></tr>`;
+      return;
+    }
+    shown++;
+    html += `<tr>
+      <td class="par">§${r.par}</td>
+      <td>${r.titel}</td>
+      <td><span class="tema t-${r.tema}">${temaLabel[r.tema]}</span></td>
+      <td style="text-align:center">${badge(r.hk)}</td>
+      <td style="text-align:center">${badge(r.fk)}</td>
+      <td style="text-align:center">${badge(r.ck)}</td>
+      <td class="note">${r.note}</td>
+    </tr>`;
+  });
+  tb.innerHTML = html;
+  document.getElementById('count').textContent = shown + ' bestemmelser';
+}
+
+function filter() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const fhk = document.getElementById('filt-hk').value;
+  const ffk = document.getElementById('filt-fk').value;
+  const fck = document.getElementById('filt-ck').value;
+  const ftema = document.getElementById('filt-tema').value;
+  let lastSect = null, result = [];
+  rows.forEach(r => {
+    if (r.sect) { lastSect = r; return; }
+    const txt = ('§'+r.par+' '+r.titel+' '+r.note+' '+temaLabel[r.tema]).toLowerCase();
+    if (q && !txt.includes(q)) return;
+    if (fhk && r.hk !== fhk) return;
+    if (ffk && r.fk !== ffk) return;
+    if (fck && r.ck !== fck) return;
+    if (ftema && r.tema !== ftema) return;
+    if (lastSect && (result.length===0 || result[result.length-1]!==lastSect)) result.push(lastSect);
+    result.push(r);
+  });
+  render(result);
+}
+
+filter();
+</script>
+</body>
+</html>
